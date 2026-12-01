@@ -91,7 +91,9 @@ EOF
             [[ -n "$response" ]] && echo "Response: ${response:0:200}"
             return 1
         fi
-        result=$(printf "%s" "$result" | sed 's/\\n/\n/g; s/\\t/\t/g; s/\\r/\r/g; s/\\"/"/g; s/\\\\/\\/g')
+        # Collapse escaped backslashes first, via a placeholder so the resulting
+        # backslash cannot be re-read as part of a later \n / \t / \r escape.
+        result=$(printf "%s" "$result" | sed 's/\\\\/__ZSHAI_BS__/g; s/\\n/\n/g; s/\\t/\t/g; s/\\r/\r/g; s/\\"/"/g; s/__ZSHAI_BS__/\\/g')
     fi
 
     result=$(_zsh_ai_clean_lmstudio_response "$result")

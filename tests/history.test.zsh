@@ -23,6 +23,14 @@ with_history_dir() {
     return $result
 }
 
+# stat uses different flags on BSD/macOS vs GNU/Linux
+file_mode() {
+    case "$OSTYPE" in
+        darwin*|freebsd*|openbsd*|netbsd*) stat -f %Lp "$1" ;;
+        *) stat -c %a "$1" ;;
+    esac
+}
+
 test_round_trip_keeps_prompts() {
     _zsh_ai_history_save "show current date"
     _zsh_ai_history_save 'multi line "quoted" $HOME'
@@ -35,8 +43,8 @@ test_prompts_are_encrypted_on_disk() {
     _zsh_ai_history_save "secret token for prod"
     local stored=$(<"$XDG_DATA_HOME/zsh-ai/history.enc")
     assert_not_contains "$stored" "secret token"
-    assert_equals "$(stat -c %a "$XDG_DATA_HOME/zsh-ai/history.key")" "600"
-    assert_equals "$(stat -c %a "$XDG_DATA_HOME/zsh-ai")" "700"
+    assert_equals "$(file_mode "$XDG_DATA_HOME/zsh-ai/history.key")" "600"
+    assert_equals "$(file_mode "$XDG_DATA_HOME/zsh-ai")" "700"
 }
 
 test_disabled_history_stores_nothing() {
