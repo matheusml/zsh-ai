@@ -144,6 +144,7 @@ _zsh_ai_t3_run_codex() {
 }
 
 _zsh_ai_t3_run_gemini() {
+    # home is unused for gemini (T3's Antigravity login can't be shared), kept for a uniform runner signature.
     local binary="${1:-gemini}" home="$2" model="$3" system_prompt="$4" query="$5" errfile="$6"
     local workdir=$(mktemp -d)
     local -a args

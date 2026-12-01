@@ -122,8 +122,11 @@ export ZSH_AI_T3_PROVIDER="anthropic"   # or codex, gemini
 | `gemini`, `google` | `gemini -p` | none | `gemini-3.8-flash` |
 
 Any other value is looked up as a T3 provider instance id, so a second account
-such as `claudeWork` or `codexWork` with its own home path works too. Only the
-Claude and Codex drivers are supported there.
+such as `claudeWork` or `codexWork` with its own home path works too. Its
+default model comes from its mapped `driver` in T3's `settings.json` (only the
+Claude and Codex drivers are supported; unrecognized or unmapped instances have
+no default model, so `zsh-ai` omits the `T3 model:` line unless `ZSH_AI_T3_MODEL`
+is set).
 
 T3 Code runs Gemini through Antigravity, whose login can't be shared, so the
 `gemini` option uses the Gemini CLI with its own login. Run `gemini` once and
