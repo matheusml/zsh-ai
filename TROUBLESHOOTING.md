@@ -52,6 +52,18 @@ If Apfel reports a context-limit error or incomplete output, shorten the request
 or `ZSH_AI_PROMPT_EXTEND`. zsh-ai rejects incomplete output instead of offering
 it as a command.
 
+## T3 Code requests fail
+
+- `'claude' not found`: install Claude Code, or set its binary path in T3
+  Code's provider settings.
+- `failed (exit 1). ... login`: sign Claude in from T3 Code, or run
+  `claude auth login`.
+- `is disabled in T3 Code`: enable the provider instance in T3 Code, or pick
+  another Claude instance with `ZSH_AI_T3_PROVIDER`.
+- `is not supported`: only Claude (`claudeAgent`) instances are currently
+  supported by the `t3` provider.
+- Model errors: check `ZSH_AI_T3_MODEL` against the Claude models T3 lists.
+
 ## The comment trigger doesn't work
 
 Use `# ` with a space, or the prefix you set in `ZSH_AI_TRIGGER`. Check that

@@ -507,6 +507,47 @@ test_default_hash_ignored_when_trigger_changed() {
     teardown_test_env
 }
 
+test_prints_errors_literally_under_prompt_subst() {
+    setup_test_env
+    unfunction mktemp print 2>/dev/null
+    setopt local_options prompt_subst
+    local canary_dir=$(mktemp -d)
+    local canary="$canary_dir/subst"
+    local canary_bt="$canary_dir/backtick"
+    local outfile="$canary_dir/output"
+    local ZSH_AI_SENTINEL="EXPANDED"
+    local error_msg='Error: claude failed (exit 1). $(touch "'"$canary"'") `touch "'"$canary_bt"'"` $ZSH_AI_SENTINEL %n \n'
+
+    export ZSH_AI_PROVIDER="t3"
+    _zsh_ai_query() {
+        print -r -- "$error_msg"
+        return 1
+    }
+
+    mock_command "kill" "" 1
+    mock_command "sleep" "" 0
+    zle() {
+        case "$1" in
+            "reset-prompt") ;;
+        esac
+    }
+
+    BUFFER="# list files"
+    _zsh_ai_accept_line >| "$outfile" 2>&1
+
+    local output=$(cat "$outfile")
+    assert_equals "$BUFFER" "# list files"
+    [[ ! -e "$canary" && ! -e "$canary_bt" ]] || { echo "Widget error display evaluated command substitution"; TEST_FAILED=1; }
+    assert_contains "$output" '$(touch "'"$canary"'")'
+    assert_contains "$output" '`touch "'"$canary_bt"'"`'
+    assert_contains "$output" '$ZSH_AI_SENTINEL'
+    assert_contains "$output" '%n'
+    assert_not_contains "$output" "EXPANDED"
+
+    rm -rf "$canary_dir"
+    teardown_test_env
+}
+
 # Run tests
 echo "Running widget tests..."
 run_test "Widget initialization registers precmd hook" test_widget_initialization_registers_precmd_hook
@@ -515,6 +556,7 @@ run_test "Normal commands execute without AI processing" test_normal_commands_ex
 run_test "Multiline AI commands execute without processing" test_multiline_ai_commands_execute_without_processing
 run_test "AI commands starting with # are processed" test_ai_commands_starting_with_hash_are_processed
 run_test "Handles API errors gracefully" test_handles_api_errors_gracefully
+run_test "Prints CLI errors literally under PROMPT_SUBST in widget" test_prints_errors_literally_under_prompt_subst
 run_test "Shows loading animation during API call" test_shows_loading_animation_during_api_call
 run_test "Preserves original buffer during animation" test_preserves_original_buffer_during_animation
 run_test "Handles empty API response" test_handles_empty_api_response

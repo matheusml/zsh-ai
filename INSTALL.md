@@ -64,6 +64,7 @@ export OPENAI_API_KEY="your-key-here"
 | `qwen` | `QWEN_API_KEY` | `qwen3.8-flash` |
 | `ollama` | None | `llama3.2` |
 | `apfel` | None | `apple-foundationmodel` |
+| `t3` | None (uses T3 Code's Claude login) | `claude-haiku-5-5` via `claudeAgent` |
 
 ### Apfel
 
@@ -98,6 +99,36 @@ export ZSH_AI_APFEL_URL="http://127.0.0.1:11435/v1/chat/completions"
 ```
 
 zsh-ai does not use API keys or a hosted fallback for Apfel.
+
+### T3 Code
+
+The `t3` provider reuses the Claude Code CLI that T3 Code manages, with the
+same login, so zsh-ai needs no API key. It reads T3's `settings.json` for the
+provider instance's binary path and config directory, then runs `claude -p`
+once with tools, MCP servers, slash commands, and session persistence disabled.
+Nothing runs automatically and nothing shows up in T3 Code.
+
+Sign Claude in from T3 Code's provider settings (or with `claude auth login`),
+then set this before the plugin loads:
+
+```zsh
+export ZSH_AI_PROVIDER="t3"
+```
+
+| `ZSH_AI_T3_PROVIDER` | Runs | T3 settings used | Default model |
+| --- | --- | --- | --- |
+| `claudeAgent` (default), `claude`, `anthropic` | `claude -p` (tools & sessions off) | binary path, `CLAUDE_CONFIG_DIR` | `claude-haiku-5-5` |
+
+Any other value is looked up as a T3 provider instance id, so a second Claude
+account such as `claudeWork` with its own `CLAUDE_CONFIG_DIR` works too. Its
+default model comes from its mapped `driver` in T3's `settings.json` (only the
+`claudeAgent` driver is currently supported; unrecognized or unsupported
+instances have no default model, so `zsh-ai` omits the `T3 model:` line unless
+`ZSH_AI_T3_MODEL` is set).
+
+Set `ZSH_AI_T3_MODEL` to pick a model. `ZSH_AI_T3_SETTINGS` overrides the
+settings path, which defaults to `${T3CODE_HOME:-~/.t3}/userdata/settings.json`.
+Without the file, zsh-ai uses `claude` from `PATH`.
 
 ### Ollama
 

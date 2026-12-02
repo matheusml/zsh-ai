@@ -66,7 +66,9 @@ _zsh_ai_accept_line() {
             echo ""  # New line for better visibility
             print -P "%F{red}❌ Failed to generate command%f"
             if [[ -n "$cmd" ]]; then
-                print -P "%F{red}$cmd%f"
+                print -Pn "%F{red}"
+                print -rn -- "$cmd"
+                print -P "%f"
             fi
             echo ""  # Extra line for readability
 
