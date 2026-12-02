@@ -21,7 +21,7 @@
 : ${ZSH_AI_GROK_URL:="https://api.x.ai/v1/chat/completions"}  # Default Grok URL
 : ${ZSH_AI_MISTRAL_MODEL:="mistral-small-latest"}  # Default Mistral model
 : ${ZSH_AI_MISTRAL_URL:="https://api.mistral.ai/v1/chat/completions"}  # Default Mistral URL
-: ${ZSH_AI_T3_PROVIDER:="claudeAgent"}  # T3 provider instance: claudeAgent/anthropic, codex/openai, gemini, or any T3 instance id
+: ${ZSH_AI_T3_PROVIDER:="claudeAgent"}  # T3 Claude provider instance: claudeAgent/claude/anthropic, or any Claude T3 instance id
 : ${ZSH_AI_T3_MODEL:=""}  # Empty picks a fast default for the provider
 # ZSH_AI_T3_SETTINGS - optional path to T3's settings.json (default: ${T3CODE_HOME:-~/.t3}/userdata/settings.json)
 
@@ -100,7 +100,7 @@ _zsh_ai_validate_config() {
         fi
     elif [[ "$ZSH_AI_PROVIDER" == "t3" ]]; then
         if [[ -z "$ZSH_AI_T3_PROVIDER" ]]; then
-            echo "zsh-ai: Error: ZSH_AI_T3_PROVIDER must name a T3 provider (claudeAgent, codex, gemini, ...)."
+            echo "zsh-ai: Error: ZSH_AI_T3_PROVIDER must name a T3 Claude provider instance (e.g. claudeAgent or a custom Claude instance id)."
             return 1
         fi
     elif [[ "$ZSH_AI_PROVIDER" == "custom" ]]; then

@@ -206,29 +206,29 @@ test_shows_apfel_setup_and_active_endpoint() {
 test_shows_t3_provider_and_resolved_model_in_usage() {
     setup_test_env
     local settings_file=$(mktemp)
-    print -r -- '{"providerInstances":{"codexWork":{"driver":"codex"},"gemini":{"driver":"antigravity","enabled":false}}}' >| "$settings_file"
+    print -r -- '{"providerInstances":{"claudeWork":{"driver":"claudeAgent"},"codex":{"driver":"codex"}}}' >| "$settings_file"
 
     export ZSH_AI_PROVIDER="t3"
     export ZSH_AI_T3_SETTINGS="$settings_file"
-    export ZSH_AI_T3_PROVIDER="codexWork"
+    export ZSH_AI_T3_PROVIDER="claudeWork"
     export ZSH_AI_T3_MODEL=""
 
     local output result
     output=$(zsh-ai)
     result=$?
     assert_equals "$result" "1"
-    assert_contains "$output" "T3 provider: codexWork"
-    assert_contains "$output" "T3 model: gpt-6-luna"
+    assert_contains "$output" "T3 provider: claudeWork"
+    assert_contains "$output" "T3 model: claude-haiku-5-5"
 
-    export ZSH_AI_T3_MODEL="gpt-6-pro"
+    export ZSH_AI_T3_MODEL="claude-sonnet-5-5"
     output=$(zsh-ai)
-    assert_contains "$output" "T3 model: gpt-6-pro"
+    assert_contains "$output" "T3 model: claude-sonnet-5-5"
 
-    export ZSH_AI_T3_PROVIDER="gemini"
+    export ZSH_AI_T3_PROVIDER="codex"
     export ZSH_AI_T3_MODEL=""
     output=$(zsh-ai)
-    assert_contains "$output" "T3 provider: gemini"
-    assert_contains "$output" "T3 model: gemini-3.8-flash"
+    assert_contains "$output" "T3 provider: codex"
+    assert_not_contains "$output" "T3 model:"
 
     export ZSH_AI_T3_PROVIDER="unknownInstance"
     output=$(zsh-ai)
@@ -237,6 +237,38 @@ test_shows_t3_provider_and_resolved_model_in_usage() {
 
     rm -f "$settings_file"
     unset ZSH_AI_T3_SETTINGS ZSH_AI_T3_PROVIDER ZSH_AI_T3_MODEL
+    teardown_test_env
+}
+
+test_prints_errors_literally_under_prompt_subst() {
+    setup_test_env
+    unfunction mktemp print 2>/dev/null
+    setopt local_options prompt_subst
+    local canary_dir=$(mktemp -d)
+    local canary="$canary_dir/subst"
+    local canary_bt="$canary_dir/backtick"
+    local ZSH_AI_SENTINEL="EXPANDED"
+    local error_msg='Error: claude failed (exit 1). $(touch "'"$canary"'") `touch "'"$canary_bt"'"` $ZSH_AI_SENTINEL %n \n'
+
+    export ZSH_AI_PROVIDER="t3"
+    _zsh_ai_query() {
+        print -r -- "$error_msg"
+        return 1
+    }
+
+    local output result
+    output=$(zsh-ai "list files" 2>&1)
+    result=$?
+
+    assert_equals "$result" "1"
+    [[ ! -e "$canary" && ! -e "$canary_bt" ]] || { echo "Error display evaluated command substitution"; TEST_FAILED=1; }
+    assert_contains "$output" '$(touch "'"$canary"'")'
+    assert_contains "$output" '`touch "'"$canary_bt"'"`'
+    assert_contains "$output" '$ZSH_AI_SENTINEL'
+    assert_contains "$output" '%n'
+    assert_not_contains "$output" "EXPANDED"
+
+    rm -rf "$canary_dir"
     teardown_test_env
 }
 
@@ -649,6 +681,7 @@ run_test "Shows T3 provider and resolved model in usage" test_shows_t3_provider_
 run_test "Shows command without executing" test_shows_command_without_executing
 run_test "Puts command in buffer" test_puts_command_in_buffer
 run_test "Handles API errors in zsh-ai command" test_handles_api_errors_in_zsh_ai
+run_test "Prints CLI errors literally under PROMPT_SUBST in zsh-ai command" test_prints_errors_literally_under_prompt_subst
 run_test "Handles empty response in zsh-ai command" test_handles_empty_response_in_zsh_ai
 run_test "Combines multiple arguments in zsh-ai command" test_combines_multiple_arguments
 run_test "Puts generated command in buffer" test_puts_generated_command_in_buffer

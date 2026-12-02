@@ -2,10 +2,10 @@
 
 # T3 Code provider for zsh-ai
 #
-# Uses the agent CLIs that T3 Code manages (Claude Code, Codex) with the same
-# binary, config directory, and login T3 uses, read from T3's settings.json.
-# Requests run as one-off, tool-less, non-persisted CLI calls, so nothing shows
-# up in T3 and zsh-ai needs no API key.
+# Uses the Claude Code CLI that T3 Code manages with the same binary, config
+# directory, and login T3 uses, read from T3's settings.json. Requests run as
+# one-off, tool-less, non-persisted CLI calls, so nothing shows up in T3 and
+# zsh-ai needs no API key.
 
 # Print the T3 settings.json path.
 _zsh_ai_t3_settings_file() {
@@ -19,19 +19,15 @@ _zsh_ai_t3_settings_file() {
 # Map friendly names to T3 provider instance ids.
 _zsh_ai_t3_instance_id() {
     case "${1:l}" in
-        anthropic|claude|claudeagent) echo "claudeAgent" ;;
-        openai|codex) echo "codex" ;;
-        gemini|google) echo "gemini" ;;
-        *) echo "$1" ;;
+        anthropic|claude|claudeagent) print -r -- "claudeAgent" ;;
+        *) print -r -- "$1" ;;
     esac
 }
 
-# Fast default model for each driver.
+# Fast default model for each supported driver.
 _zsh_ai_t3_default_model() {
     case "$1" in
-        claudeAgent) echo "claude-haiku-5-5" ;;
-        codex) echo "gpt-6-luna" ;;
-        gemini) echo "gemini-3.8-flash" ;;
+        claudeAgent) print -r -- "claude-haiku-5-5" ;;
     esac
 }
 
@@ -64,7 +60,7 @@ _zsh_ai_t3_resolve_instance() {
     local driver binary home enabled
     IFS=$'\x1f' read -r driver binary home enabled <<< "$resolved"
     [[ -z "$driver" ]] && driver="$instance"
-    # T3 stores paths like ~/.codex-t3/personal; expand a leading ~.
+    # T3 stores paths like ~/.claude-t3/work; expand a leading ~.
     [[ "$binary" == "~"* ]] && binary="${HOME}${binary#\~}"
     [[ "$home" == "~"* ]] && home="${HOME}${home#\~}"
     print -r -- "${driver}"$'\x1f'"${binary}"$'\x1f'"${home}"$'\x1f'"${enabled}"
@@ -78,12 +74,9 @@ _zsh_ai_t3_effective_model() {
     fi
 
     local instance=$(_zsh_ai_t3_instance_id "$ZSH_AI_T3_PROVIDER")
-    local driver="$instance"
-    if [[ "$instance" != "gemini" ]]; then
-        local resolved=$(_zsh_ai_t3_resolve_instance "$instance")
-        local binary home enabled
-        IFS=$'\x1f' read -r driver binary home enabled <<< "$resolved"
-    fi
+    local resolved=$(_zsh_ai_t3_resolve_instance "$instance")
+    local driver binary home enabled
+    IFS=$'\x1f' read -r driver binary home enabled <<< "$resolved"
     _zsh_ai_t3_default_model "$driver"
 }
 
@@ -118,75 +111,34 @@ _zsh_ai_t3_run_claude() {
     local binary="${1:-claude}" home="$2" model="$3" system_prompt="$4" query="$5" errfile="$6"
     local -a args env_args
     args=(-p --tools "" --no-session-persistence --strict-mcp-config --setting-sources ""
-        --system-prompt "$system_prompt")
+        --disable-slash-commands --system-prompt "$system_prompt")
     [[ -n "$model" ]] && args+=(--model "$model")
     [[ -n "$home" ]] && env_args=(CLAUDE_CONFIG_DIR="$home")
 
-    env "${env_args[@]}" "$binary" "${args[@]}" "$query" </dev/null 2>|"$errfile"
-}
-
-_zsh_ai_t3_run_codex() {
-    local binary="${1:-codex}" home="$2" model="$3" system_prompt="$4" query="$5" errfile="$6"
-    local workdir=$(mktemp -d)
-    local outfile="$workdir/last-message"
-    local -a args env_args
-    args=(exec --ephemeral --skip-git-repo-check --sandbox read-only --color never
-        -C "$workdir" -c 'model_reasoning_effort="low"' -o "$outfile")
-    [[ -n "$model" ]] && args+=(-m "$model")
-    [[ -n "$home" ]] && env_args=(CODEX_HOME="$home")
-
-    env "${env_args[@]}" "$binary" "${args[@]}" "${system_prompt}"$'\n\n'"User request: ${query}" \
-        </dev/null >/dev/null 2>|"$errfile"
-    local exit_code=$?
-    [[ -r "$outfile" ]] && cat "$outfile"
-    rm -rf "$workdir"
-    return $exit_code
-}
-
-_zsh_ai_t3_run_gemini() {
-    # home is unused for gemini (T3's Antigravity login can't be shared), kept for a uniform runner signature.
-    local binary="${1:-gemini}" home="$2" model="$3" system_prompt="$4" query="$5" errfile="$6"
-    local workdir=$(mktemp -d)
-    local -a args
-    args=(--approval-mode default --output-format text)
-    [[ -n "$model" ]] && args+=(-m "$model")
-
-    (cd "$workdir" && "$binary" "${args[@]}" -p "${system_prompt}"$'\n\n'"User request: ${query}" \
-        </dev/null 2>|"$errfile")
-    local exit_code=$?
-    rm -rf "$workdir"
-    return $exit_code
+    env "${env_args[@]}" "$binary" "${args[@]}" -- "$query" </dev/null 2>|"$errfile"
 }
 
 _zsh_ai_query_t3() {
     local query="$1"
 
     local instance=$(_zsh_ai_t3_instance_id "$ZSH_AI_T3_PROVIDER")
-    local driver="$instance" binary="" home="" enabled=""
-    if [[ "$instance" != "gemini" ]]; then
-        local resolved=$(_zsh_ai_t3_resolve_instance "$instance")
-        IFS=$'\x1f' read -r driver binary home enabled <<< "$resolved"
-    fi
+    local resolved=$(_zsh_ai_t3_resolve_instance "$instance")
+    local driver binary home enabled
+    IFS=$'\x1f' read -r driver binary home enabled <<< "$resolved"
 
     if [[ "$enabled" == "disabled" ]]; then
-        echo "Error: T3 provider '$instance' is disabled in T3 Code."
+        print -r -- "Error: T3 provider '$instance' is disabled in T3 Code."
         return 1
     fi
 
-    local default_binary runner
-    case "$driver" in
-        claudeAgent) default_binary="claude"; runner="_zsh_ai_t3_run_claude" ;;
-        codex) default_binary="codex"; runner="_zsh_ai_t3_run_codex" ;;
-        gemini) default_binary="gemini"; runner="_zsh_ai_t3_run_gemini" ;;
-        *)
-            echo "Error: T3 provider '$instance' (driver '$driver') is not supported. Use claudeAgent, codex, or gemini."
-            return 1
-            ;;
-    esac
-    [[ -z "$binary" ]] && binary="$default_binary"
+    if [[ "$driver" != "claudeAgent" ]]; then
+        print -r -- "Error: T3 provider '$instance' (driver '$driver') is not supported. Only claudeAgent is currently supported."
+        return 1
+    fi
+    [[ -z "$binary" ]] && binary="claude"
 
     if ! command -v "$binary" >/dev/null 2>&1; then
-        echo "Error: '$binary' not found for T3 provider '$instance'. Install it or set its binary path in T3 Code."
+        print -r -- "Error: '$binary' not found for T3 provider '$instance'. Install it or set its binary path in T3 Code."
         return 1
     fi
 
@@ -199,7 +151,7 @@ _zsh_ai_query_t3() {
 
     local errfile=$(mktemp)
     local output
-    output=$("$runner" "$binary" "$home" "$model" "$system_prompt" "$query" "$errfile")
+    output=$(_zsh_ai_t3_run_claude "$binary" "$home" "$model" "$system_prompt" "$query" "$errfile")
     local exit_code=$?
     local errors=$(<"$errfile")
     rm -f "$errfile"
@@ -209,13 +161,13 @@ _zsh_ai_query_t3() {
     if (( exit_code != 0 )); then
         local message=$(_zsh_ai_t3_error_line "$errors")
         [[ -z "$message" ]] && message=$(_zsh_ai_t3_error_line "$output")
-        echo "Error: $binary failed (exit $exit_code).${message:+ $message}"
+        print -r -- "Error: $binary failed (exit $exit_code).${message:+ $message}"
         return 1
     fi
 
     if [[ -z "$result" ]]; then
         local message=$(_zsh_ai_t3_error_line "$errors")
-        echo "Error: $binary returned an empty reply.${message:+ $message}"
+        print -r -- "Error: $binary returned an empty reply.${message:+ $message}"
         return 1
     fi
 

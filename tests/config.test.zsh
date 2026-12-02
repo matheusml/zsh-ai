@@ -175,7 +175,7 @@ test_default_trigger_is_hash() {
 test_validates_t3_provider() {
     setup_test_env
     export ZSH_AI_PROVIDER="t3"
-    export ZSH_AI_T3_PROVIDER="codex"
+    export ZSH_AI_T3_PROVIDER="claudeWork"
     _zsh_ai_validate_config >/dev/null 2>&1
     assert_equals "$?" "0"
     export ZSH_AI_T3_PROVIDER="claudeAgent"

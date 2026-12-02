@@ -128,7 +128,9 @@ zsh-ai() {
         print -P "%F{red}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━%f"
         print -P "%F{red}❌ Failed to generate command%f"
         if [[ -n "$cmd" ]]; then
-            print -P "%F{red}$cmd%f"
+            print -Pn "%F{red}"
+            print -rn -- "$cmd"
+            print -P "%f"
         fi
         print -P "%F{red}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━%f"
         echo ""  # Blank line for spacing
