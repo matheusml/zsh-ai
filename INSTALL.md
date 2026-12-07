@@ -1,8 +1,7 @@
 # Install and configure zsh-ai
 
 You'll need zsh 5.0+, `curl`, and `perl`. Install `jq` for more reliable response
-parsing; the plugin also works without it. Install `openssl` if you want encrypted
-prompt history; without it, history is simply not saved.
+parsing; the plugin also works without it.
 
 ## Install
 
@@ -66,6 +65,7 @@ export OPENAI_API_KEY="your-key-here"
 | `ollama` | None | `llama3.2` |
 | `lmstudio` | None | `ornith-1.5-9b` |
 | `apfel` | None | `apple-foundationmodel` |
+| `t3` | None (uses T3 Code's Claude login) | `claude-haiku-5-5` via `claudeAgent` |
 
 ### Apfel
 
@@ -101,6 +101,36 @@ export ZSH_AI_APFEL_URL="http://127.0.0.1:11435/v1/chat/completions"
 
 zsh-ai does not use API keys or a hosted fallback for Apfel.
 
+### T3 Code
+
+The `t3` provider reuses the Claude Code CLI that T3 Code manages, with the
+same login, so zsh-ai needs no API key. It reads T3's `settings.json` for the
+provider instance's binary path and config directory, then runs `claude -p`
+once with tools, MCP servers, slash commands, and session persistence disabled.
+Nothing runs automatically and nothing shows up in T3 Code.
+
+Sign Claude in from T3 Code's provider settings (or with `claude auth login`),
+then set this before the plugin loads:
+
+```zsh
+export ZSH_AI_PROVIDER="t3"
+```
+
+| `ZSH_AI_T3_PROVIDER` | Runs | T3 settings used | Default model |
+| --- | --- | --- | --- |
+| `claudeAgent` (default), `claude`, `anthropic` | `claude -p` (tools & sessions off) | binary path, `CLAUDE_CONFIG_DIR` | `claude-haiku-5-5` |
+
+Any other value is looked up as a T3 provider instance id, so a second Claude
+account such as `claudeWork` with its own `CLAUDE_CONFIG_DIR` works too. Its
+default model comes from its mapped `driver` in T3's `settings.json` (only the
+`claudeAgent` driver is currently supported; unrecognized or unsupported
+instances have no default model, so `zsh-ai` omits the `T3 model:` line unless
+`ZSH_AI_T3_MODEL` is set).
+
+Set `ZSH_AI_T3_MODEL` to pick a model. `ZSH_AI_T3_SETTINGS` overrides the
+settings path, which defaults to `${T3CODE_HOME:-~/.t3}/userdata/settings.json`.
+Without the file, zsh-ai uses `claude` from `PATH`.
+
 ### Ollama
 
 With Ollama installed and running, download the model:
@@ -114,8 +144,8 @@ requests stay on your machine when you use the local server.
 
 ### LM Studio
 
-Load a model in LM Studio, then start its local server (Developer tab, port 1234).
-Set this in `~/.zshrc`:
+Load the model you want to use in LM Studio, then start its local server
+(Developer tab, port 1234). Set this in `~/.zshrc`:
 
 ```zsh
 export ZSH_AI_PROVIDER="lmstudio"
@@ -130,7 +160,8 @@ export ZSH_AI_LMSTUDIO_MODEL="qwen/qwen3.5-9b"
 export ZSH_AI_LMSTUDIO_URL="http://127.0.0.1:1234/v1/chat/completions"  # full URL
 ```
 
-`ZSH_AI_LMSTUDIO_MAX_TOKENS` defaults to `256`.
+Use the model identifier shown by LM Studio. `ZSH_AI_LMSTUDIO_MAX_TOKENS`
+defaults to `256`.
 
 ### OpenAI-compatible endpoints
 
@@ -194,7 +225,7 @@ export ZSH_AI_PROMPT_EXTEND="Prefer rg over grep, fd over find, and bat over cat
 
 ### Inline trigger
 
-The default trigger is `#`, so both `# list files` and `#list files` work. To change it:
+The default trigger is `# `, including the space. To change it:
 
 ```zsh
 export ZSH_AI_TRIGGER=",,"
@@ -207,29 +238,6 @@ export ZSH_AI_COMMENT_HOOK=false
 ```
 
 `off`, `no`, `0`, and `disabled` also turn the hook off, ignoring case.
-
-### Prompt history
-
-After a successful generation, the request is saved and can be recalled while
-typing a new prompt. Type `#`, then press Up to go through older requests and Down
-to go forward again. Your unfinished draft comes back at the end. Outside a
-prompt, Up and Down use the normal shell history.
-
-History is encrypted with AES-256-CBC and a random per-user key. Nothing is
-stored if `openssl` is not installed.
-
-| Item | Location |
-| --- | --- |
-| Encrypted prompts | `${XDG_DATA_HOME:-$HOME/.local/share}/zsh-ai/history.enc` |
-| Encryption key | `${XDG_DATA_HOME:-$HOME/.local/share}/zsh-ai/history.key` |
-
-Keep the key file private and backed up. Without it, saved prompts cannot be
-read. To turn history off, or limit how many prompts are kept:
-
-```zsh
-export ZSH_AI_HISTORY=false   # also off, no, 0, disabled
-export ZSH_AI_HISTORY_MAX=500 # default
-```
 
 ## Try it
 

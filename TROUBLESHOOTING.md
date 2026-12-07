@@ -63,28 +63,25 @@ If Apfel reports a context-limit error or incomplete output, shorten the request
 or `ZSH_AI_PROMPT_EXTEND`. zsh-ai rejects incomplete output instead of offering
 it as a command.
 
+## T3 Code requests fail
+
+- `'claude' not found`: install Claude Code, or set its binary path in T3
+  Code's provider settings.
+- `failed (exit 1). ... login`: sign Claude in from T3 Code, or run
+  `claude auth login`.
+- `is disabled in T3 Code`: enable the provider instance in T3 Code, or pick
+  another Claude instance with `ZSH_AI_T3_PROVIDER`.
+- `is not supported`: only Claude (`claudeAgent`) instances are currently
+  supported by the `t3` provider.
+- Model errors: check `ZSH_AI_T3_MODEL` against the Claude models T3 lists.
+
 ## The comment trigger doesn't work
 
-Use `#` followed by your request, with or without a space (`# list files` and
-`#list files` both work), or use the prefix you set in `ZSH_AI_TRIGGER`. Check
-that `ZSH_AI_COMMENT_HOOK` isn't disabled, then open a new terminal.
+Use `# ` with a space, or the prefix you set in `ZSH_AI_TRIGGER`. Check that
+`ZSH_AI_COMMENT_HOOK` isn't disabled, then open a new terminal.
 
 If `zsh-ai "list files"` works but the trigger doesn't, another plugin may be
 replacing the Enter binding. Try loading zsh-ai after your other plugins.
-
-## Prompt history doesn't save or cycle
-
-History needs `openssl` on your `PATH`. Check with `command -v openssl`; without
-it, nothing is saved and Up/Down use the normal shell history.
-
-Encrypted prompts and the key live in
-`${XDG_DATA_HOME:-$HOME/.local/share}/zsh-ai/`. If `ZSH_AI_HISTORY` is set to
-`false`, `off`, `no`, `0`, or `disabled`, history is turned off. If the key file
-is lost or replaced, older prompts cannot be decrypted and are skipped.
-
-If Up/Down never reach history, another plugin may have rebound the arrow keys
-after zsh-ai loaded. Load zsh-ai later, or rebind the keys to
-`zsh-ai-history-up` and `zsh-ai-history-down`.
 
 ## Pasted comments trigger a request
 

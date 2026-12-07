@@ -91,9 +91,7 @@ EOF
         result=$(printf "%s" "$result" | sed 's/^```[a-z]*$//')
 
         # Unescape JSON string (handle \n, \t, etc.) and clean up
-        # Collapse escaped backslashes first, via a placeholder so the resulting
-        # backslash cannot be re-read as part of a later \n / \t / \r escape.
-        result=$(printf "%s" "$result" | sed 's/\\\\/__ZSHAI_BS__/g; s/\\n/\n/g; s/\\t/\t/g; s/\\r/\r/g; s/\\"/"/g; s/__ZSHAI_BS__/\\/g')
+        result=$(printf "%s" "$result" | sed 's/\\n/\n/g; s/\\t/\t/g; s/\\r/\r/g; s/\\"/"/g; s/\\\\/\\/g')
         # Remove trailing newlines and spaces
         result=$(printf "%s" "$result" | sed 's/[[:space:]]*$//')
         printf "%s" "$result"
